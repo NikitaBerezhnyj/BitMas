@@ -80,6 +80,29 @@ jobs:
           name: ${{ matrix.target }}
           path: ${{ env.NAME }}-v*.${{ matrix.archive }}
           if-no-files-found: error
+      - name: Package deb
+        if: matrix.target == 'x86_64-linux-musl'
+        run: |
+          version="${{ needs.version.outputs.version }}"
+          install -Dm755 bitmas deb/usr/bin/bitmas
+          install -Dm644 LICENSE deb/usr/share/doc/bitmas/copyright
+          mkdir deb/DEBIAN
+          printf '%s\n' \
+            "Package: bitmas" \
+            "Version: $version" \
+            "Architecture: amd64" \
+            "Maintainer: NikitaBerezhnyj <NikitaBerezhnyj@users.noreply.github.com>" \
+            "Section: games" \
+            "Priority: optional" \
+            "Description: Animated Christmas tree for the terminal" \
+            > deb/DEBIAN/control
+          dpkg-deb --build --root-owner-group deb "bitmas_${version}_amd64.deb"
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'x86_64-linux-musl'
+        with:
+          name: deb
+          path: bitmas_*_amd64.deb
+          if-no-files-found: error
 
   release:
     needs: [version, build]
