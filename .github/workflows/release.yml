@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NAME: ${{ github.event.repository.name }}
+  VERSION_COMMAND: sed -n 's/^project(BitMas VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt
+  CHECK_COMMAND: cmake -S . -B build -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror" && cmake --build build
+  BUILD_COMMAND: zig c++ -target "$TARGET" -std=c++11 -O2 -s main.cpp -o "bitmas$ARGS"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      release: ${{ steps.read.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          version=$(${{ env.VERSION_COMMAND }})
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "Tag v$version already exists, nothing to release"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ env.CHECK_COMMAND }}
+
+  build:
+    needs: [version, check]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-linux-musl, os: ubuntu-latest, file: bitmas, archive: tar.gz }
+          - { target: x86_64-windows-gnu, os: ubuntu-latest, file: bitmas.exe, archive: zip, args: .exe }
+          - { target: x86_64-macos, os: ubuntu-latest, file: bitmas, archive: tar.gz }
+          - { target: aarch64-macos, os: ubuntu-latest, file: bitmas, archive: tar.gz }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.2
+      - run: ${{ env.BUILD_COMMAND }}
+        env:
+          TARGET: ${{ matrix.target }}
+          ARGS: ${{ matrix.args }}
+      - name: Package
+        run: |
+          name="${{ env.NAME }}-v${{ needs.version.outputs.version }}-${{ matrix.target }}"
+          mkdir "$name"
+          cp "${{ matrix.file }}" README.md LICENSE "$name/"
+          if [ "${{ matrix.archive }}" = zip ]; then
+            if command -v zip > /dev/null; then zip -qr "$name.zip" "$name"; else 7z a -tzip "$name.zip" "$name" > /dev/null; fi
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.NAME }}-v*.${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ needs.version.outputs.version }}" dist/* \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "v${{ needs.version.outputs.version }}" \
+            --generate-notes
