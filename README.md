@@ -44,10 +44,16 @@ To get started with BitMas, follow these steps:
    cmake --build build
    ```
 
+   On Windows with MinGW-w64, replace the first command with:
+
+   ```bash
+   cmake -S . -B build -G "MinGW Makefiles"
+   ```
+
    Or compile it directly with g++ on Linux:
 
    ```bash
-   g++ -std=c++11 main.cpp -o bitmas -pthread
+   g++ -std=c++11 main.cpp -o bitmas
    ```
 
    With MinGW-w64 on Windows:
@@ -71,6 +77,8 @@ Once the project is built, you can:
    ```bash
    ./bitmas
    ```
+
+   In the Windows Command Prompt, use `.\build\bitmas.exe` or `.\bitmas.exe` instead.
 
 2. Watch the tree. If you resize the window, restart the program so the tree fits again.
 3. Press `Ctrl+C` to exit.
