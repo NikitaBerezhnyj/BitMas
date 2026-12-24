@@ -58,13 +58,13 @@ To get started with BitMas, follow these steps:
    Or compile it directly with g++ on Linux:
 
    ```bash
-   g++ -std=c++11 main.cpp -o build/bitmas
+   g++ -std=c++11 src/*.cpp -o build/bitmas
    ```
 
    With MinGW-w64 on Windows:
 
    ```bash
-   g++ -std=c++11 main.cpp -o build/bitmas.exe -static
+   g++ -std=c++11 src/*.cpp -o build/bitmas.exe -static
    ```
 
 ## Usage

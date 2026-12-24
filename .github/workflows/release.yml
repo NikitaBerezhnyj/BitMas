@@ -12,7 +12,7 @@ env:
   NAME: ${{ github.event.repository.name }}
   VERSION_COMMAND: sed -n 's/^project(BitMas VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt
   CHECK_COMMAND: cmake -S . -B build -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror" && cmake --build build
-  BUILD_COMMAND: zig c++ -target "$TARGET" -std=c++11 -O2 -s main.cpp -o "bitmas$ARGS"
+  BUILD_COMMAND: zig c++ -target "$TARGET" -std=c++11 -O2 -s src/*.cpp -o "bitmas$ARGS"
 
 jobs:
   version:

@@ -4,7 +4,7 @@ project(BitMas VERSION 1.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(bitmas main.cpp)
+add_executable(bitmas src/main.cpp)
 
 # The generator expression stops Visual Studio from adding a Debug/Release subfolder.
 set_target_properties(bitmas PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>")
