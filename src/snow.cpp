@@ -6,9 +6,9 @@
 
 namespace
 {
-// UTF-8 bytes of the lower block elements, from one eighth to a full cell.
-const char *const blocks[] = {"\xE2\x96\x81", "\xE2\x96\x82", "\xE2\x96\x83", "\xE2\x96\x84",
-                              "\xE2\x96\x85", "\xE2\x96\x86", "\xE2\x96\x87", "\xE2\x96\x88"};
+    // UTF-8 bytes of the lower block elements, from one eighth to a full cell.
+    const char *const blocks[] = {"\xE2\x96\x81", "\xE2\x96\x82", "\xE2\x96\x83", "\xE2\x96\x84",
+                                  "\xE2\x96\x85", "\xE2\x96\x86", "\xE2\x96\x87", "\xE2\x96\x88"};
 }
 
 Snow::Snow(int rows, int cols, int maxRows) : rows(rows), depth(cols, 0), limit(cols)

@@ -13,12 +13,12 @@
 
 namespace
 {
-std::atomic<bool> running(true);
+    std::atomic<bool> running(true);
 
-void stop(int)
-{
-    running = false;
-}
+    void stop(int)
+    {
+        running = false;
+    }
 }
 
 int main()

@@ -31,7 +31,8 @@ Terminal::Terminal()
 
 Terminal::~Terminal()
 {
-    std::cout << reset << "\033[?25h\n" << std::flush;
+    std::cout << reset << "\033[?25h\n"
+              << std::flush;
 #ifdef _WIN32
     SetConsoleOutputCP(codePage);
 #endif

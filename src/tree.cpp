@@ -4,11 +4,11 @@
 
 namespace
 {
-const char *randomColor()
-{
-    const char *const colors[] = {green, red, yellow, blue};
-    return colors[std::rand() % 4];
-}
+    const char *randomColor()
+    {
+        const char *const colors[] = {green, red, yellow, blue};
+        return colors[std::rand() % 4];
+    }
 }
 
 void drawTree(Screen &screen, int height, bool holiday, int year)
