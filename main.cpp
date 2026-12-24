@@ -1,233 +1,131 @@
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <csignal>
+#include <cstdlib>
+#include <ctime>
 #include <iostream>
+#include <string>
+#include <thread>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+#else
 #include <sys/ioctl.h>
 #include <unistd.h>
-#include <ctime>
-#include <cstdlib>
-#include <csignal>
-#include <future>
-#include <thread>
-#include <mutex>
-#include <vector>
+#endif
 
-using namespace std;
+const char *const green = "\033[0;32m";
+const char *const red = "\033[0;31m";
+const char *const reset = "\033[0m";
+const char *const colors[] = {green, red, "\033[0;33m", "\033[0;34m"};
 
-// ANSI color codes for console text
-const string colorGreen = "\e[0;32m";
-const string colorRed = "\e[0;31m";
-const string colorYellow = "\e[0;33m";
-const string colorBlue = "\e[0;34m";
-const string colorReset = "\033[0m";
-const string colors[] = {
-    colorGreen,
-    colorRed,
-    colorYellow,
-    colorBlue};
+std::atomic<bool> running(true);
 
-// Animation delays
-const int typingDelay = 100000;
-const int deleteDelay = 70000;
-const int finalDelay = 1500000;
-const int treeChangeDelay = 500000;
-
-// Global flag to stop animation
-bool stopAnimation = false;
-
-// Function to handle Ctrl+C signal
-void handleCtrlC(int signum)
+void stop(int)
 {
-    stopAnimation = true;
-    exit(0);
+    running = false;
 }
 
-// Function to get terminal size
-void getTerminalSize(int &height, int &width)
+void setupTerminal()
 {
-    struct winsize size;
-    ioctl(STDOUT_FILENO, TIOCGWINSZ, &size);
-    height = size.ws_row;
-    width = size.ws_col;
+#ifdef _WIN32
+    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    if (GetConsoleMode(out, &mode))
+        SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+#endif
 }
 
-// Function to get the current year
-int getCurrentYear()
+void getTerminalSize(int &rows, int &cols)
 {
-    time_t now = time(nullptr);
-    struct tm *tm_now = localtime(&now);
-    return (tm_now->tm_mon + 1 == 12) ? 1900 + tm_now->tm_year + 1 : 1900 + tm_now->tm_year;
-}
-
-// Function to check if the current month is December or January
-bool getHolidayMonth()
-{
-    time_t now = time(nullptr);
-    struct tm *tm_now = localtime(&now);
-    return (tm_now->tm_mon + 1 == 12 || tm_now->tm_mon + 1 == 1);
-}
-
-// Function to get a random color from predefined colors
-string getRandomColor()
-{
-    int index = rand() % (sizeof(colors) / sizeof(colors[0]));
-    return colors[index];
-}
-
-// Function to clear the console screen
-void clearScreen()
-{
-    cout << "\033c";
-}
-
-// Function to print spaces
-void printSpaces(int count)
-{
-    for (int i = 0; i < count; ++i)
+    rows = 24;
+    cols = 80;
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info))
     {
-        cout << " ";
+        rows = info.srWindow.Bottom - info.srWindow.Top + 1;
+        cols = info.srWindow.Right - info.srWindow.Left + 1;
     }
-}
-
-// Function to print spaces at the top
-void printTopSpace(int height)
-{
-    for (int i = 0; i < height; i++)
+#else
+    winsize size;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_row > 0 && size.ws_col > 0)
     {
-        cout << "" << endl;
+        rows = size.ws_row;
+        cols = size.ws_col;
     }
+#endif
 }
 
-// Function to print spaces on the left
-void printLeftSpace(int width)
+const char *randomColor()
 {
-    for (int i = 0; i < width; i++)
-    {
-        cout << " ";
-    }
+    return colors[std::rand() % 4];
 }
 
-// Function to print a tree
-void printTree(int height, int width)
+std::string indent(int count)
 {
-    int maxTreeWidth = 2 * height - 1;
-    int startPosition = (width - maxTreeWidth) / 2;
-    printTopSpace(height);
-    for (int i = 1; i <= height; ++i)
+    return std::string(std::max(count, 0), ' ');
+}
+
+std::string drawFrame(int height, int width, bool holiday, int year)
+{
+    std::string frame(height, '\n');
+    int left = (width - (2 * height - 1)) / 2;
+
+    for (int row = 1; row <= height; ++row)
     {
-        printLeftSpace(width);
-        printSpaces(startPosition);
-        printSpaces(height - i);
-        for (int k = 0; k < 2 * i - 1; ++k)
+        frame += indent(left + height - row);
+        for (int i = 0; i < 2 * row - 1; ++i)
         {
-            cout << colorGreen << "*" << colorReset;
+            if (holiday && std::rand() % 5 == 0)
+                frame += std::string(randomColor()) + "0";
+            else
+                frame += std::string(green) + "*";
         }
-        cout << endl;
+        frame += '\n';
     }
-    printLeftSpace(width);
-    printSpaces(startPosition);
-    printSpaces(height - 1);
-    cout << colorRed << "*" << colorReset << endl;
-    cout << endl;
-}
+    frame += indent(left + height - 1) + red + "*\n\n";
 
-// Function to animate a tree
-void animateTree(int height, int width, int blinkInterval, int year)
-{
-    int maxTreeWidth = 2 * height - 1;
-    int startPosition = (width - maxTreeWidth) / 2;
-    while (true)
+    if (holiday)
     {
-        clearScreen();
-        printTopSpace(height);
-        for (int i = 1; i <= height; ++i)
-        {
-            printLeftSpace(width);
-            printSpaces(startPosition);
-            printSpaces(height - i);
-            for (int k = 0; k < 2 * i - 1; ++k)
-            {
-                if (rand() % 5 == 0)
-                {
-                    cout << getRandomColor() << "0" << colorReset;
-                }
-                else
-                {
-                    cout << colorGreen << "*" << colorReset;
-                }
-            }
-            cout << endl;
-        }
-        printLeftSpace(width);
-        printSpaces(startPosition);
-        printSpaces(height - 1);
-        cout << colorRed << "*" << colorReset << endl;
-        cout << endl;
-        srand(static_cast<unsigned int>(time(nullptr)));
-        string text = "Happy new " + to_string(year) + " year!";
-        int spacesBefore = (width - text.length()) / 2;
-        printLeftSpace(width);
-        printSpaces(spacesBefore);
+        std::string text = "Happy new " + std::to_string(year) + " year!";
+        frame += indent((width - static_cast<int>(text.size())) / 2);
         for (char c : text)
-        {
-            string textColor = getRandomColor();
-            cout << textColor << c << colorReset;
-            cout.flush();
-        }
-        sleep(blinkInterval);
+            frame += std::string(randomColor()) + c;
     }
-}
-
-// Mutex for tree animation
-mutex treeMutex;
-
-// Mutex for text animation
-mutex textMutex;
-
-// Wrapper function to animate the tree with a mutex
-void animateTreeWrapper(int height, int width, int blinkInterval, int year)
-{
-    while (true)
-    {
-        lock_guard<mutex> lock(treeMutex);
-        animateTree(height, width, blinkInterval, year);
-    }
+    return frame + reset;
 }
 
 int main()
 {
-    // Register Ctrl+C signal handler
-    signal(SIGINT, handleCtrlC);
+    std::signal(SIGINT, stop);
+    setupTerminal();
 
-    // Get terminal size
-    int terminalHeight, terminalWidth;
-    getTerminalSize(terminalHeight, terminalWidth);
+    int rows, cols;
+    getTerminalSize(rows, cols);
+    int height = std::max(rows / 3, 1);
+    height = std::min(height, (cols + 1) / 2);
 
-    int blinkInterval = 1;
+    std::time_t now = std::time(nullptr);
+    std::tm date = *std::localtime(&now);
+    bool december = date.tm_mon == 11;
+    bool holiday = december || date.tm_mon == 0;
+    int year = 1900 + date.tm_year + (december ? 1 : 0);
+    std::srand(static_cast<unsigned>(now));
 
-    // Get the current year and check if it's a holiday month
-    int year = getCurrentYear();
-    bool isHolidayMonth = getHolidayMonth();
-
-    if (isHolidayMonth)
+    std::cout << "\033[?25l\033[2J";
+    while (running)
     {
-        // Start tree animation thread for holiday month
-        clearScreen();
-        thread treeThread(animateTreeWrapper, terminalHeight / 3, terminalWidth / 3, blinkInterval, year);
-        while (!stopAnimation)
-        {
-            usleep(treeChangeDelay);
-        }
-        treeThread.join();
+        std::cout << "\033[H" << drawFrame(height, cols, holiday, year) << std::flush;
+        for (int tick = 0; tick < 10 && running; ++tick)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    else
-    {
-        // Start tree printing thread for non-holiday month
-        clearScreen();
-        thread treeThread(printTree, terminalHeight / 3, terminalWidth / 3);
-        while (!stopAnimation)
-        {
-            usleep(treeChangeDelay);
-        }
-        treeThread.join();
-    }
-
-    return 0;
+    std::cout << reset << "\033[?25h\n";
 }
