@@ -1,9 +1,16 @@
 {
     "cSpell.words": [
         "bitmas",
+        "DCMAKE",
         "december",
+        "github",
+        "linux",
         "Makefiles",
+        "mlugg",
         "pthread",
+        "tzip",
+        "Werror",
+        "Wextra",
         "xattr"
     ]
 }
