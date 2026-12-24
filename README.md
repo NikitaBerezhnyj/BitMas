@@ -13,6 +13,7 @@ BitMas is a small C++ program that draws a Christmas tree out of text characters
 ## Features
 
 - Blinking ornaments that change place and color every second.
+- Snow that keeps falling and settles into drifts of limited height, in December and January.
 - A multicolored "Happy new year!" greeting with the right year: the upcoming one in December, the current one in January.
 - A quiet off-season mode: from February to November you get an undecorated tree.
 - The tree is sized and centered to fit the terminal window at launch.
@@ -57,13 +58,13 @@ To get started with BitMas, follow these steps:
    Or compile it directly with g++ on Linux:
 
    ```bash
-   g++ -std=c++11 main.cpp -o bitmas
+   g++ -std=c++11 main.cpp -o build/bitmas
    ```
 
    With MinGW-w64 on Windows:
 
    ```bash
-   g++ -std=c++11 main.cpp -o bitmas.exe -static
+   g++ -std=c++11 main.cpp -o build/bitmas.exe -static
    ```
 
 ## Usage
