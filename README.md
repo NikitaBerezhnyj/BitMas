@@ -21,12 +21,12 @@ BitMas is a small C++ program that draws a Christmas tree out of text characters
 
 - C++11
 - CMake 3.10+
-- POSIX API and threads
+- Windows Console API and POSIX `ioctl`
 - ANSI escape codes
 
 ## Getting Started
 
-BitMas needs Linux or macOS. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
+BitMas runs natively on Linux and Windows 10 or newer. You need a C++11 compiler: g++, MinGW-w64 or Visual Studio.
 
 To get started with BitMas, follow these steps:
 
@@ -44,10 +44,16 @@ To get started with BitMas, follow these steps:
    cmake --build build
    ```
 
-   Or compile it directly with g++:
+   Or compile it directly with g++ on Linux:
 
    ```bash
    g++ -std=c++11 main.cpp -o bitmas -pthread
+   ```
+
+   With MinGW-w64 on Windows:
+
+   ```bash
+   g++ -std=c++11 main.cpp -o bitmas.exe -static
    ```
 
 ## Usage
