@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -23,6 +24,7 @@
 
 const char *const green = "\033[0;32m";
 const char *const red = "\033[0;31m";
+const char *const white = "\033[0;97m";
 const char *const reset = "\033[0m";
 const char *const colors[] = {green, red, "\033[0;33m", "\033[0;34m"};
 
@@ -69,38 +71,107 @@ const char *randomColor()
     return colors[std::rand() % 4];
 }
 
-std::string indent(int count)
+struct Cell
 {
-    return std::string(std::max(count, 0), ' ');
+    char symbol;
+    const char *color;
+};
+
+using Screen = std::vector<std::vector<Cell>>;
+
+void put(Screen &screen, int row, int col, char symbol, const char *color)
+{
+    if (row >= 0 && row < static_cast<int>(screen.size()) && col >= 0 && col < static_cast<int>(screen[row].size()))
+        screen[row][col] = {symbol, color};
 }
 
-std::string drawFrame(int height, int width, bool holiday, int year)
+Screen drawScene(int rows, int cols, int height, bool holiday, int year)
 {
-    std::string frame(height, '\n');
-    int left = (width - (2 * height - 1)) / 2;
+    Screen screen(rows, std::vector<Cell>(cols, {' ', reset}));
+    int left = (cols - (2 * height - 1)) / 2;
 
-    for (int row = 1; row <= height; ++row)
+    for (int row = 0; row < height; ++row)
     {
-        frame += indent(left + height - row);
-        for (int i = 0; i < 2 * row - 1; ++i)
+        for (int i = 0; i < 2 * row + 1; ++i)
         {
-            if (holiday && std::rand() % 5 == 0)
-                frame += std::string(randomColor()) + "0";
-            else
-                frame += std::string(green) + "*";
+            bool ornament = holiday && std::rand() % 5 == 0;
+            put(screen, height + row, left + height - 1 - row + i, ornament ? '0' : '*', ornament ? randomColor() : green);
         }
-        frame += '\n';
     }
-    frame += indent(left + height - 1) + red + "*\n\n";
+    put(screen, 2 * height, left + height - 1, '*', red);
 
     if (holiday)
     {
         std::string text = "Happy new " + std::to_string(year) + " year!";
-        frame += indent((width - static_cast<int>(text.size())) / 2);
-        for (char c : text)
-            frame += std::string(randomColor()) + c;
+        int start = (cols - static_cast<int>(text.size())) / 2;
+        for (int i = 0; i < static_cast<int>(text.size()); ++i)
+            put(screen, 2 * height + 2, start + i, text[i], randomColor());
     }
-    return frame + reset;
+    return screen;
+}
+
+struct Flake
+{
+    int row;
+    int col;
+};
+
+class Snow
+{
+public:
+    Snow(int rows, int cols, int maxDepth) : rows(rows), maxDepth(maxDepth), depth(cols, 0) {}
+
+    void fall()
+    {
+        int cols = static_cast<int>(depth.size());
+        std::vector<Flake> falling;
+        for (Flake flake : flakes)
+        {
+            ++flake.row;
+            if (std::rand() % 4 == 0)
+                flake.col = (flake.col + (std::rand() % 2 ? 1 : cols - 1)) % cols;
+            if (flake.row < rows - 1 - depth[flake.col])
+                falling.push_back(flake);
+            else if (depth[flake.col] < maxDepth)
+                ++depth[flake.col];
+        }
+        for (int i = 0; i < std::max(cols / 40, 1); ++i)
+            falling.push_back({0, std::rand() % cols});
+        flakes.swap(falling);
+    }
+
+    void draw(Screen &screen) const
+    {
+        for (const Flake &flake : flakes)
+            if (screen[flake.row][flake.col].symbol == ' ')
+                put(screen, flake.row, flake.col, '.', white);
+        for (int col = 0; col < static_cast<int>(depth.size()); ++col)
+            for (int level = 0; level < depth[col]; ++level)
+                put(screen, rows - 1 - level, col, '#', white);
+    }
+
+private:
+    int rows;
+    int maxDepth;
+    std::vector<int> depth;
+    std::vector<Flake> flakes;
+};
+
+void show(const Screen &screen)
+{
+    std::string frame;
+    const char *color = nullptr;
+    for (std::size_t row = 0; row < screen.size(); ++row)
+    {
+        frame += "\033[" + std::to_string(row + 1) + ";1H";
+        for (const Cell &cell : screen[row])
+        {
+            if (cell.color != color)
+                frame += color = cell.color;
+            frame += cell.symbol;
+        }
+    }
+    std::cout << frame << std::flush;
 }
 
 int main()
@@ -120,12 +191,23 @@ int main()
     int year = 1900 + date.tm_year + (december ? 1 : 0);
     std::srand(static_cast<unsigned>(now));
 
+    int belowText = std::max(rows - (2 * height + 3), 0);
+    Snow snow(rows, cols, std::min(std::max(rows / 8, 1), belowText));
+    Screen scene;
+
     std::cout << "\033[?25l\033[2J";
-    while (running)
+    for (int tick = 0; running; ++tick)
     {
-        std::cout << "\033[H" << drawFrame(height, cols, holiday, year) << std::flush;
-        for (int tick = 0; tick < 10 && running; ++tick)
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        if (tick % 7 == 0)
+            scene = drawScene(rows, cols, height, holiday, year);
+        Screen screen = scene;
+        if (holiday)
+        {
+            snow.fall();
+            snow.draw(screen);
+        }
+        show(screen);
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
     }
     std::cout << reset << "\033[?25h\n";
 }
