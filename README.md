@@ -1,75 +1,77 @@
 # BitMas
 
-#### Repository translates: [українська :ukraine:](#bitmas-ukraine), [english :uk:](#bitmas-uk)
-
-## BitMas :ukraine:
-
-***Bitmas*** - це програма, що генерує анімовану новорічну ялинку в терміналі.
-
 <p align='center'>
-    <img src="./Working%20screen.png" alt="working screen" style="width:70%">
+    <img src="assets/screenshot.png" alt="working screen" style="width:70%">
 </p>
 
-### Використання
+An animated Christmas tree that lives in your terminal.
 
-***Для використання BitMas виконайте наступні кроки:***
+## Overview
 
-1. Скопіюйте репозиторій
+BitMas is a small C++ program that draws a Christmas tree out of text characters. In December and January the ornaments blink in random colors above a New Year greeting. For the rest of the year the tree stands plain and green, waiting for the season.
 
-```bash
-git clone https://github.com/user/bitmas.git
-```
+## Features
 
-2. Зайдіть у теку репозиторію
+- Blinking ornaments that change place and color every second.
+- A multicolored "Happy new year!" greeting with the right year: the upcoming one in December, the current one in January.
+- A quiet off-season mode: from February to November you get an undecorated tree.
+- The tree is sized and centered to fit the terminal window at launch.
 
-```bash
-cd bitmas
-```
+## Technologies Used
 
-3. Скомпілюйте програму зручним вам способом (у моєму випадку це компілятор g++)
+- C++11
+- CMake 3.10+
+- POSIX API and threads
+- ANSI escape codes
 
-```bash
-g++ main.cpp -o bitmas  
-```
+## Getting Started
 
-4. Запустіть програму
+BitMas needs Linux or macOS. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
-```bash
-./bitmas
-```
+To get started with BitMas, follow these steps:
 
-## BitMas :uk:
+1. Clone the repository:
 
-***Bitmas*** is an application that generates an animated Christmas tree in the terminal.
+   ```bash
+   git clone https://github.com/NikitaBerezhnyj/BitMas.git
+   cd BitMas
+   ```
 
-<p align='center'>
-    <img src="./Working%20screen.png" alt="working screen" style="width:70%">
-</p>
+2. Build it with CMake:
 
-### Usage
+   ```bash
+   cmake -S . -B build
+   cmake --build build
+   ```
 
-***To use BitMas, follow these steps:***
+   Or compile it directly with g++:
 
-1. Copy the repository
+   ```bash
+   g++ -std=c++11 main.cpp -o bitmas -pthread
+   ```
 
-```bash
-git clone https://github.com/user/bitmas.git
-```
+## Usage
 
-2. Go to the repository folder
+Once the project is built, you can:
 
-```bash
-cd bitmas
-```
+1. Run it. After a CMake build:
 
-3. Compile the program in a way convenient for you (in my case, it is the g++ compiler)
+   ```bash
+   ./build/bitmas
+   ```
 
-```bash
-g++ main.cpp -o bitmas  
-```
+   After compiling with g++:
 
-4. Run the programme
+   ```bash
+   ./bitmas
+   ```
 
-```bash
-./bitmas
-```
+2. Watch the tree. If you resize the window, restart the program so the tree fits again.
+3. Press `Ctrl+C` to exit.
+
+## License & Community Guidelines
+
+- [License](LICENSE) — project license.
+- [Code of Conduct](CODE_OF_CONDUCT.md) — expected behavior for contributors.
+- [Contributing Guide](CONTRIBUTING.md) — how to help the project.
+- [Security Policy](SECURITY.md) — reporting security issues.
