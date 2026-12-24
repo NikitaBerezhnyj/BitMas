@@ -26,7 +26,11 @@ BitMas is a small C++ program that draws a Christmas tree out of text characters
 
 ## Getting Started
 
-BitMas runs natively on Linux and Windows 10 or newer. You need a C++11 compiler: g++, MinGW-w64 or Visual Studio.
+BitMas runs natively on Linux, Windows 10 or newer, and macOS.
+
+Ready-made binaries are on the [Releases](https://github.com/NikitaBerezhnyj/BitMas/releases) page. They are not signed, so macOS blocks a downloaded one until you run `xattr -d com.apple.quarantine bitmas`.
+
+To build it yourself, you need a C++11 compiler: g++, Clang, MinGW-w64 or Visual Studio.
 
 To get started with BitMas, follow these steps:
 
