@@ -31,6 +31,12 @@ BitMas runs natively on Linux, Windows 10 or newer, and macOS.
 
 Ready-made binaries are on the [Releases](https://github.com/NikitaBerezhnyj/BitMas/releases) page. They are not signed, so macOS blocks a downloaded one until you run `xattr -d com.apple.quarantine bitmas`.
 
+On Debian, Ubuntu and Mint you can download the `.deb` package and install it, then run `bitmas` from any folder:
+
+```bash
+sudo apt install ./bitmas_*_amd64.deb
+```
+
 To build it yourself, you need a C++11 compiler: g++, Clang, MinGW-w64 or Visual Studio.
 
 To get started with BitMas, follow these steps:
