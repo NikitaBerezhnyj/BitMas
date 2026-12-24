@@ -77,13 +77,11 @@ Once the project is built, you can:
    ./build/bitmas
    ```
 
-   After compiling with g++:
+   In the Windows Command Prompt:
 
-   ```bash
-   ./bitmas
    ```
-
-   In the Windows Command Prompt, use `.\build\bitmas.exe` or `.\bitmas.exe` instead.
+   .\build\bitmas.exe
+   ```
 
 2. Watch the tree. If you resize the window, restart the program so the tree fits again.
 3. Press `Ctrl+C` to exit.
