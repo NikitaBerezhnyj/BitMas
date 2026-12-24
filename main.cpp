@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <cstdlib>
 #include <ctime>
@@ -27,6 +28,9 @@ const char *const red = "\033[0;31m";
 const char *const white = "\033[0;97m";
 const char *const reset = "\033[0m";
 const char *const colors[] = {green, red, "\033[0;33m", "\033[0;34m"};
+// UTF-8 bytes of the lower block elements, from one eighth to a full cell.
+const char *const blocks[] = {"\xE2\x96\x81", "\xE2\x96\x82", "\xE2\x96\x83", "\xE2\x96\x84",
+                              "\xE2\x96\x85", "\xE2\x96\x86", "\xE2\x96\x87", "\xE2\x96\x88"};
 
 std::atomic<bool> running(true);
 
@@ -39,6 +43,7 @@ void setupTerminal()
 {
 #ifdef _WIN32
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+    SetConsoleOutputCP(CP_UTF8);
     DWORD mode = 0;
     if (GetConsoleMode(out, &mode))
         SetConsoleMode(out, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
@@ -73,13 +78,13 @@ const char *randomColor()
 
 struct Cell
 {
-    char symbol;
+    std::string symbol;
     const char *color;
 };
 
 using Screen = std::vector<std::vector<Cell>>;
 
-void put(Screen &screen, int row, int col, char symbol, const char *color)
+void put(Screen &screen, int row, int col, const std::string &symbol, const char *color)
 {
     if (row >= 0 && row < static_cast<int>(screen.size()) && col >= 0 && col < static_cast<int>(screen[row].size()))
         screen[row][col] = {symbol, color};
@@ -87,7 +92,7 @@ void put(Screen &screen, int row, int col, char symbol, const char *color)
 
 Screen drawScene(int rows, int cols, int height, bool holiday, int year)
 {
-    Screen screen(rows, std::vector<Cell>(cols, {' ', reset}));
+    Screen screen(rows, std::vector<Cell>(cols, {" ", reset}));
     int left = (cols - (2 * height - 1)) / 2;
 
     for (int row = 0; row < height; ++row)
@@ -95,17 +100,17 @@ Screen drawScene(int rows, int cols, int height, bool holiday, int year)
         for (int i = 0; i < 2 * row + 1; ++i)
         {
             bool ornament = holiday && std::rand() % 5 == 0;
-            put(screen, height + row, left + height - 1 - row + i, ornament ? '0' : '*', ornament ? randomColor() : green);
+            put(screen, height + row, left + height - 1 - row + i, ornament ? "0" : "*", ornament ? randomColor() : green);
         }
     }
-    put(screen, 2 * height, left + height - 1, '*', red);
+    put(screen, 2 * height, left + height - 1, "*", red);
 
     if (holiday)
     {
         std::string text = "Happy new " + std::to_string(year) + " year!";
         int start = (cols - static_cast<int>(text.size())) / 2;
         for (int i = 0; i < static_cast<int>(text.size()); ++i)
-            put(screen, 2 * height + 2, start + i, text[i], randomColor());
+            put(screen, 2 * height + 2, start + i, std::string(1, text[i]), randomColor());
     }
     return screen;
 }
@@ -119,7 +124,16 @@ struct Flake
 class Snow
 {
 public:
-    Snow(int rows, int cols, int maxDepth) : rows(rows), maxDepth(maxDepth), depth(cols, 0) {}
+    // Depth and its limit are counted in eighths of a row.
+    Snow(int rows, int cols, int maxRows) : rows(rows), depth(cols, 0), limit(cols)
+    {
+        double phase = std::rand() % 100;
+        for (int col = 0; col < cols; ++col)
+        {
+            double hill = 0.6 * std::sin(col / 7.0 + phase) + 0.4 * std::sin(col / 3.0);
+            limit[col] = static_cast<int>(maxRows * 8 * (0.7 + 0.3 * hill));
+        }
+    }
 
     void fall()
     {
@@ -130,10 +144,10 @@ public:
             ++flake.row;
             if (std::rand() % 4 == 0)
                 flake.col = (flake.col + (std::rand() % 2 ? 1 : cols - 1)) % cols;
-            if (flake.row < rows - 1 - depth[flake.col])
+            if (flake.row < rows - 1 - depth[flake.col] / 8)
                 falling.push_back(flake);
-            else if (depth[flake.col] < maxDepth)
-                ++depth[flake.col];
+            else
+                settle(flake.col);
         }
         for (int i = 0; i < std::max(cols / 40, 1); ++i)
             falling.push_back({0, std::rand() % cols});
@@ -143,17 +157,27 @@ public:
     void draw(Screen &screen) const
     {
         for (const Flake &flake : flakes)
-            if (screen[flake.row][flake.col].symbol == ' ')
-                put(screen, flake.row, flake.col, '.', white);
+            if (screen[flake.row][flake.col].symbol == " ")
+                put(screen, flake.row, flake.col, ".", white);
         for (int col = 0; col < static_cast<int>(depth.size()); ++col)
-            for (int level = 0; level < depth[col]; ++level)
-                put(screen, rows - 1 - level, col, '#', white);
+            for (int rest = depth[col], row = rows - 1; rest > 0; rest -= 8, --row)
+                put(screen, row, col, blocks[std::min(rest, 8) - 1], white);
     }
 
 private:
+    // Snow slides into a noticeably lower neighbor, which keeps the drifts smooth.
+    void settle(int col)
+    {
+        int cols = static_cast<int>(depth.size());
+        for (int next : {col - 1, col + 1})
+            if (next >= 0 && next < cols && depth[next] + 2 < depth[col])
+                col = next;
+        depth[col] = std::max(depth[col], std::min(depth[col] + 2, limit[col]));
+    }
+
     int rows;
-    int maxDepth;
     std::vector<int> depth;
+    std::vector<int> limit;
     std::vector<Flake> flakes;
 };
 
@@ -177,6 +201,9 @@ void show(const Screen &screen)
 int main()
 {
     std::signal(SIGINT, stop);
+#ifdef _WIN32
+    UINT codePage = GetConsoleOutputCP();
+#endif
     setupTerminal();
 
     int rows, cols;
@@ -210,4 +237,7 @@ int main()
         std::this_thread::sleep_for(std::chrono::milliseconds(150));
     }
     std::cout << reset << "\033[?25h\n";
+#ifdef _WIN32
+    SetConsoleOutputCP(codePage);
+#endif
 }
